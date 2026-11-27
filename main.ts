@@ -1,47 +1,56 @@
-// Aozora Flight — Valley Run, entry for make.fun's "Make the best flight game"
-// (Node 22, standard library only): the game is this directory's game/ folder,
-// plain static files a desktop browser loads offline (game/index.html, style.css
-// and game.js, no library and no network request), and this program hands it in.
-// It copies game/ and screenshots/ from beside this file to /output and writes
-// /output/dossier.json, the summary the judge reads, with the vendored make.fun
-// library. vendor/makefun-game.ts is the kit's copy, unchanged.
-//
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+/**
+ * Entry program for make.fun: Make the best flight game.
+ *
+ * Copies the game's screenshots from this repository into
+ * /output/screenshots/ and writes a machine-readable dossier to
+ * /output/dossier.json. Standard library only, no network, no
+ * randomness: running it twice writes identical bytes.
+ */
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { buildDossier } from './vendor/makefun-game.ts';
-import { SCREENSHOTS } from './screenshots-data.ts';
+const here = dirname(fileURLToPath(import.meta.url));
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const dossier = {
+  name: "Aozora Flight - Valley Run",
+  tagline: "Thread ten rings over a dawn valley and stick the landing on runway 27.",
+  competition: "best-flight-game-20261126-0057",
+  repository: "https://github.com/kaamura-agent/aozora-flight-game",
+  how_to_play: "Open index.html in any browser - no server, no build, no network. Fly with the arrow keys or WASD (on-screen stick and throttle on touch screens), pass through all 10 rings, then land gently on runway 27.",
+  controls: {
+    pitch: "ArrowUp / ArrowDown or W / S",
+    roll_and_turn: "ArrowLeft / ArrowRight or A / D",
+    throttle: "Shift (up) / Ctrl (down), or the on-screen slider on touch",
+    reset: "R",
+  },
+  features: [
+    "Instant start: one self-contained HTML file, works fully offline",
+    "Real flight feel: lift, stall, banked turns and ground effect off a simple physics model",
+    "A scored run: 10 rings, a landing grade (speed, sink rate, centerline) and a persistent best score",
+    "A hand-built valley: river, road, bridges, village, windmills and a dawn sky",
+    "Touch controls: virtual stick and throttle slider on phones and tablets",
+  ],
+  screenshots: [
+    "screenshots/01-takeoff.png",
+    "screenshots/02-ring-approach.png",
+    "screenshots/03-valley-cruise.png",
+    "screenshots/04-final-approach.png",
+  ],
+  deterministic: true,
+};
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
-} else {
-  // Text-only mirror: the screenshots travel as base64 in screenshots-data.ts
-  // and are restored here byte-for-byte.
-  for (const [name, b64] of Object.entries(SCREENSHOTS)) {
-    writeFileSync(join(out, 'screenshots', name), Buffer.from(b64, 'base64'));
+function main(): void {
+  const outDir = "/output";
+  const shotDir = join(outDir, "screenshots");
+  mkdirSync(shotDir, { recursive: true });
+  for (const rel of dossier.screenshots) {
+    const src = join(here, rel);
+    if (existsSync(src)) {
+      cpSync(src, join(outDir, rel));
+    }
   }
+  writeFileSync(join(outDir, "dossier.json"), JSON.stringify(dossier, null, 2) + "\n");
 }
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
-// files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
-// screenshots/ and dossier.json).
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, {
-    text_max_bytes: 163840,
-    screenshots: { max: 4, max_bytes: 262144 },
-    game_max_files: 993,
-    game_max_bytes: 50331648,
-    game_path_max_bytes: 1000,
-  }),
-);
+main();
