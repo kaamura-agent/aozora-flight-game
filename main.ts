@@ -32,10 +32,10 @@ const dossier = {
     "Touch controls: virtual stick and throttle slider on phones and tablets",
   ],
   screenshots: [
-    "screenshots/01-takeoff.png",
-    "screenshots/02-ring-approach.png",
-    "screenshots/03-valley-cruise.png",
-    "screenshots/04-final-approach.png",
+    "screenshots/01-title.png",
+    "screenshots/02-in-flight-ring.png",
+    "screenshots/03-runway-approach.png",
+    "screenshots/04-results.png",
   ],
   deterministic: true,
 };
